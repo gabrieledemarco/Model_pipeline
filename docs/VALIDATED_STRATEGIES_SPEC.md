@@ -299,6 +299,26 @@ Ogni simulazione: permutazione casuale dell'ordine dei trade OOS, ricalcolo equi
 
 **Trigger anticipato:** Se nel periodo di 30 giorni consecutivi il WR live scende sotto `BE_fee - 3pp`, eseguire ottimizzazione fuori ciclo.
 
+**Log esecuzioni:**
+
+- **2027-01-01** — ciclo semestrale Gennaio 2027: **tentativo interrotto, nessuna ri-ottimizzazione eseguita**.
+  L'esecuzione automatizzata (sandbox cloud isolata, senza accesso alla VPS di
+  produzione o a credenziali live) non ha potuto scaricare i dati storici
+  BTCUSDT perché la policy di rete della sessione nega l'host
+  `data.binance.vision` (unica fonte dati usata da `create_mtf_hmm_report.py`;
+  tentativo di connessione → `403 Forbidden`, host non in whitelist — non un
+  errore transitorio: altri host, es. `api.github.com`, funzionano
+  normalmente nella stessa sessione). Di conseguenza `is_scan()` non è stato
+  eseguito e **non esistono nuovi numeri IS/OOS per questo ciclo**.
+  `TP_FRAC`/`SL_FRAC` in `src/live/ou_live.py` sono stati lasciati invariati
+  (1.0 / 1.0) perché non c'è alcun dato che giustifichi un cambiamento — non
+  vanno interpretati come "ri-validati".
+  **Azione richiesta (umano):** eseguire manualmente
+  `python3 create_mtf_hmm_report.py` su un ambiente con accesso a
+  `data.binance.vision` (es. la VPS di produzione stessa, o una sandbox con
+  la policy di rete aggiornata per consentire quell'host), poi ripetere lo
+  step 4 della procedura sopra con i risultati reali.
+
 ### Riaddestramento HMM
 
 L'HMM va riaddestrato con maggiore frequenza per catturare cambiamenti di regime:
